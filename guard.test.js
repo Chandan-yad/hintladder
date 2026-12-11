@@ -23,4 +23,11 @@ const leaks = [
 ];
 for (const hint of leaks) assert.strictEqual(looksLikeCode(hint), true, `missed: ${hint}`);
 
+// LaTeX and Markdown are stripped for the plain-text panel.
+assert.strictEqual(toPlainText("Runs in $O(n^2)$ time."), "Runs in O(n^2) time.");
+assert.strictEqual(toPlainText("A string of length $n$ has $2n - 1$ centers."), "A string of length n has 2n - 1 centers.");
+assert.strictEqual(toPlainText("Try **two pointers**."), "Try two pointers.");
+assert.strictEqual(toPlainText("Costs $5 for 2 tries"), "Costs $5 for 2 tries"); // lone $ left alone
+assert.strictEqual(toPlainText("  Plain hint.  "), "Plain hint.");
+
 console.log("guard tests passed");

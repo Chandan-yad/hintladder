@@ -23,28 +23,79 @@ Object.assign(button.style, {
   cursor: "pointer",
 });
 
-// Panel above the button where the hint text appears.
+// Panel above the button: a header (title, minimize, close) and a scrollable body.
 const panel = document.createElement("div");
 Object.assign(panel.style, {
   position: "fixed",
   bottom: "72px",
   right: "24px",
   zIndex: "99999",
-  maxWidth: "340px",
-  padding: "12px 14px",
+  width: "340px",
   borderRadius: "10px",
   background: "#1e1e1e",
   color: "#fff",
   fontSize: "14px",
   lineHeight: "1.4",
   boxShadow: "0 4px 16px rgba(0,0,0,.4)",
-  whiteSpace: "pre-wrap",
   display: "none",
 });
 
+const header = document.createElement("div");
+Object.assign(header.style, {
+  display: "flex",
+  alignItems: "center",
+  padding: "8px 10px 8px 14px",
+  borderBottom: "1px solid #333",
+  fontWeight: "bold",
+});
+const title = document.createElement("span");
+title.textContent = "💡 HintLadder";
+title.style.flex = "1";
+
+function headerButton(label, tip) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.title = tip;
+  b.setAttribute("aria-label", tip);
+  Object.assign(b.style, {
+    background: "none",
+    border: "none",
+    color: "#aaa",
+    fontSize: "18px",
+    lineHeight: "1",
+    padding: "2px 8px",
+    cursor: "pointer",
+  });
+  return b;
+}
+const minimizeBtn = headerButton("–", "Minimize");
+const closeBtn = headerButton("×", "Close");
+header.append(title, minimizeBtn, closeBtn);
+
+const body = document.createElement("div");
+Object.assign(body.style, {
+  padding: "12px 14px",
+  maxHeight: "50vh", // long ladders scroll instead of covering the page
+  overflowY: "auto",
+  whiteSpace: "pre-wrap",
+});
+panel.append(header, body);
+
+function setMinimized(min) {
+  body.style.display = min ? "none" : "block";
+  header.style.borderBottom = min ? "none" : "1px solid #333";
+  minimizeBtn.textContent = min ? "+" : "–";
+  minimizeBtn.title = min ? "Expand" : "Minimize";
+  minimizeBtn.setAttribute("aria-label", minimizeBtn.title);
+}
+minimizeBtn.addEventListener("click", () => setMinimized(body.style.display !== "none"));
+closeBtn.addEventListener("click", () => { panel.style.display = "none"; });
+
 function showPanel(text) {
-  panel.textContent = text; // textContent, not innerHTML: never run AI output as HTML
+  body.textContent = text; // textContent, not innerHTML: never run AI output as HTML
   panel.style.display = "block";
+  setMinimized(false);
+  body.scrollTop = body.scrollHeight; // jump to the newest hint
 }
 
 // Topic tags (Array, Hash Table...) are links like /tag/hash-table/ on the problem page.

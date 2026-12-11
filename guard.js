@@ -16,4 +16,15 @@ function looksLikeCode(text) {
   return CODE_PATTERNS.some((re) => re.test(text));
 }
 
+// The panel shows plain text, so strip Markdown/LaTeX the AI adds anyway:
+// "$O(n^2)$" -> "O(n^2)", "**two pointers**" -> "two pointers".
+function toPlainText(text) {
+  return text
+    .replace(/\$\$?([^$]+?)\$\$?/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\\(times|cdot)/g, "×")
+    .trim();
+}
+
 globalThis.looksLikeCode = looksLikeCode;
+globalThis.toPlainText = toPlainText;

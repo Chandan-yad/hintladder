@@ -15,13 +15,21 @@ const LEVELS = {
   4: "Explain the full approach in plain words, plus its time and space complexity. At most four sentences.",
 };
 
-async function callModel(model, apiKey, prompt) {
+// Short hints don't need deep reasoning. "low" thinking answers much faster than the
+// default ("high" on gemini-4-hydrogen) and is supported by all three models.
+const FAST = { thinkingConfig: { thinkingLevel: "low" } };
+
+async function callModel(model, apiKey, prompt, generationConfig = FAST) {
   const res = await fetch(apiUrl(model), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig }),
   });
   const data = await res.json().catch(() => ({})); // busy servers sometimes return non-JSON
+  if (res.status === 400 && generationConfig === FAST && /thinking/i.test(data.error?.message || "")) {
+    // Model refused the thinking setting: ask again with Google's defaults instead of failing.
+    return callModel(model, apiKey, prompt, {});
+  }
   if (!res.ok) {
     const err = new Error(data.error?.message || `Gemini error ${res.status}`);
     err.status = res.status; // lets tryModels decide whether to fall back
@@ -29,7 +37,7 @@ async function callModel(model, apiKey, prompt) {
   }
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("Gemini returned no hint. Try again.");
-  return text.trim();
+  return toPlainText(text);
 }
 
 function askGemini(apiKey, prompt) {
@@ -44,7 +52,9 @@ async function getHint({ slug, description, level, previous }) {
   const prompt =
     "You are a coding tutor. A student is stuck on this LeetCode problem.\n" +
     `This is hint level ${level} of 4. ${LEVELS[level]}\n` +
-    "Rules: never write code or pseudocode, and never repeat an earlier hint.\n" +
+    "Rules: never write code or pseudocode, and never repeat an earlier hint. " +
+    "Write plain text only: no Markdown, no LaTeX, no $ signs (write O(n^2), not $O(n^2)$). " +
+    "Keep it short and stick to the sentence limit.\n" +
     (previous.length ? `Earlier hints:\n- ${previous.join("\n- ")}\n` : "") +
     `\nProblem: ${slug}\n${description}`;
 
