@@ -114,11 +114,19 @@ async function recordHint() {
 
 const MAX_LEVEL = 4;
 // Hints received so far for the problem that is open. Reset when the problem changes.
-let state = { slug: null, hints: [] };
+// "prefetch" holds the request for the next level, started early so the next click is instant.
+let state = { slug: null, hints: [], prefetch: null };
 
 function ladderText(extra = "") {
   const lines = state.hints.map((h, i) => `Level ${i + 1}/${MAX_LEVEL}: ${h}`);
   return [...lines, extra].filter(Boolean).join("\n\n");
+}
+
+// Ask the background worker for one hint. Never rejects: failures come back as { error }.
+function requestHint(slug, description, level, previous) {
+  return chrome.runtime
+    .sendMessage({ type: "getHint", slug, description, level, previous: [...previous] })
+    .catch(() => ({ error: "Extension was reloaded. Refresh this page and try again." }));
 }
 
 button.addEventListener("click", async () => {
@@ -127,7 +135,7 @@ button.addEventListener("click", async () => {
     showPanel("Open a problem first, then click Hint.");
     return;
   }
-  if (state.slug !== slug) state = { slug, hints: [] };
+  if (state.slug !== slug) state = { slug, hints: [], prefetch: null };
 
   const level = state.hints.length + 1;
   if (level > MAX_LEVEL) {
@@ -143,20 +151,23 @@ button.addEventListener("click", async () => {
   button.disabled = true;
   showPanel(ladderText(`Getting level ${level} hint…`));
   try {
-    const res = await chrome.runtime.sendMessage({
-      type: "getHint", slug, description, level, previous: state.hints,
-    });
+    // Use the early request if it was for this level and didn't fail; otherwise ask now.
+    let res = asked.prefetch?.level === level ? await asked.prefetch.promise : null;
+    asked.prefetch = null;
+    if (!res || res.error) res = await requestHint(slug, description, level, asked.hints);
+
     if (res.error) {
-      showPanel(ladderText(`⚠️ ${res.error}`));
-    } else {
-      asked.hints.push(res.hint);
-      await recordHint();
-      if (asked !== state) return; // user moved to another problem
-      const next = level < MAX_LEVEL ? "Still stuck? Click Hint for the next level." : "";
-      showPanel(ladderText(next));
+      if (asked === state) showPanel(ladderText(`⚠️ ${res.error}`));
+      return;
     }
-  } catch (err) {
-    showPanel("⚠️ Extension was reloaded. Refresh this page and try again.");
+    asked.hints.push(res.hint);
+    await recordHint(); // counted only when shown, not when prefetched
+    if (level < MAX_LEVEL) {
+      asked.prefetch = { level: level + 1, promise: requestHint(slug, description, level + 1, asked.hints) };
+    }
+    if (asked !== state) return; // user moved to another problem
+    const next = level < MAX_LEVEL ? "Still stuck? Click Hint for the next level." : "";
+    showPanel(ladderText(next));
   } finally {
     button.disabled = false;
   }
