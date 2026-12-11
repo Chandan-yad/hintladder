@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HintLadder",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Step-by-step hints for LeetCode problems, without spoilers.",
   "permissions": [
     "storage"

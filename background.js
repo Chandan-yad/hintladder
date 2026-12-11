@@ -1,10 +1,11 @@
 // Background service worker: the only part that talks to Gemini.
 // Content scripts can't freely call other websites (CORS), but the background
 // worker can, for hosts listed in manifest "host_permissions".
-importScripts("guard.js"); // gives us looksLikeCode()
+importScripts("guard.js", "retry.js"); // gives us looksLikeCode() and tryModels()
 
-const MODEL = "gemini-4-hydrogen"; // has a free tier in Google AI Studio
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+// All have a free tier in Google AI Studio (checked Dec 2026). If one is busy, the next is tried.
+const MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const apiUrl = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 // Each level helps a little more than the one before. None ever gives code.
 const LEVELS = {
@@ -14,17 +15,25 @@ const LEVELS = {
   4: "Explain the full approach in plain words, plus its time and space complexity. At most four sentences.",
 };
 
-async function askGemini(apiKey, prompt) {
-  const res = await fetch(API_URL, {
+async function callModel(model, apiKey, prompt) {
+  const res = await fetch(apiUrl(model), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || `Gemini error ${res.status}`);
+  const data = await res.json().catch(() => ({})); // busy servers sometimes return non-JSON
+  if (!res.ok) {
+    const err = new Error(data.error?.message || `Gemini error ${res.status}`);
+    err.status = res.status; // lets tryModels decide whether to fall back
+    throw err;
+  }
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("Gemini returned no hint. Try again.");
   return text.trim();
+}
+
+function askGemini(apiKey, prompt) {
+  return tryModels(MODELS, (model) => callModel(model, apiKey, prompt));
 }
 
 async function getHint({ slug, description, level, previous }) {

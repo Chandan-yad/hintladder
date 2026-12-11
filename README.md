@@ -37,6 +37,7 @@ LeetCode page (content.js) --message--> background.js --fetch--> Gemini API
 - `content.js` runs inside the LeetCode page: adds the button, reads the problem text and topic tags, shows hints.
 - `background.js` is the service worker that calls Gemini. Content scripts are limited by CORS; the background worker is not, for hosts listed in `host_permissions`.
 - `guard.js` is the no-spoiler check; `tracker.js` holds the pure counting logic (kept free of Chrome APIs so it can be unit tested).
+- `retry.js` falls back to the next free Gemini model when one is busy (HTTP 429/5xx); a wrong key stops at once.
 - `popup.js` draws the weak-topic bars.
 
 ## Tests
@@ -44,6 +45,7 @@ LeetCode page (content.js) --message--> background.js --fetch--> Gemini API
 ```bash
 node guard.test.js
 node tracker.test.js
+node retry.test.js
 ```
 
 GitHub Actions runs these on every push and builds the extension zip.

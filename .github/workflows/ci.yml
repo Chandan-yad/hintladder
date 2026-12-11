@@ -17,8 +17,9 @@ jobs:
         run: |
           node guard.test.js
           node tracker.test.js
+          node retry.test.js
       - name: Syntax check
-        run: for f in background.js content.js guard.js options.js popup.js tracker.js; do node --check "$f"; done
+        run: for f in background.js content.js guard.js options.js popup.js retry.js tracker.js; do node --check "$f"; done
       - name: Manifest is valid JSON with required keys
         run: node -e "const m=require('./manifest.json'); if(m.manifest_version!==3||!m.name||!m.version) process.exit(1)"
       - name: Build extension zip
