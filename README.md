@@ -16,7 +16,7 @@ Instead of dumping the answer, it gives hints in 4 levels. Each click reveals a 
 - **Hint ladder:** 4 progressive levels per problem; earlier hints are passed to the AI so it never repeats itself.
 - **No-spoiler guard:** every AI reply is checked for code (code blocks, `def`, `for (`, `dp[i] =`, ...). If code slips in, it retries once, then hides the hint.
 - **Weak topic tracker:** click the extension icon to see which topics (Array, DP, Graph, ...) needed the most hints, so you know what to revise.
-- **Privacy:** your Gemini API key and hint counts are stored only in your browser (`chrome.storage.local`). Nothing goes to any server except Google's Gemini API.
+- **Privacy:** your Gemini API key and hint counts are stored only in your browser (`chrome.storage.local`). Nothing goes to any server except Google's Gemini API. See the [privacy policy](PRIVACY.md).
 
 ## Install (developer mode)
 
