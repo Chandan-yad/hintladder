@@ -3,8 +3,14 @@
 // worker can, for hosts listed in manifest "host_permissions".
 importScripts("guard.js", "retry.js"); // gives us looksLikeCode() and tryModels()
 
-// All have a free tier in Google AI Studio (checked Dec 2026). If one is busy, the next is tried.
-const MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+// All have a free tier in Google AI Studio (checked Dec 2026). Fastest first; if one is busy,
+// the next is tried. Short hints don't need deep reasoning, so each uses its lowest
+// supported thinking level (Gemini 4 and 3.8 Flash don't support "minimal").
+const MODELS = [
+  { name: "gemini-3.5-flash-lite", thinking: "minimal" },
+  { name: "gemini-3.8-flash", thinking: "low" },
+  { name: "gemini-4-hydrogen", thinking: "low" },
+];
 const apiUrl = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 // Each level helps a little more than the one before. None ever gives code.
@@ -15,20 +21,17 @@ const LEVELS = {
   4: "Explain the full approach in plain words, plus its time and space complexity. At most four sentences.",
 };
 
-// Short hints don't need deep reasoning. "low" thinking answers much faster than the
-// default ("high" on gemini-4-hydrogen) and is supported by all three models.
-const FAST = { thinkingConfig: { thinkingLevel: "low" } };
-
-async function callModel(model, apiKey, prompt, generationConfig = FAST) {
-  const res = await fetch(apiUrl(model), {
+async function callModel(model, apiKey, prompt, useThinkingLevel = true) {
+  const generationConfig = useThinkingLevel ? { thinkingConfig: { thinkingLevel: model.thinking } } : {};
+  const res = await fetch(apiUrl(model.name), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig }),
   });
   const data = await res.json().catch(() => ({})); // busy servers sometimes return non-JSON
-  if (res.status === 400 && generationConfig === FAST && /thinking/i.test(data.error?.message || "")) {
+  if (res.status === 400 && useThinkingLevel && /thinking/i.test(data.error?.message || "")) {
     // Model refused the thinking setting: ask again with Google's defaults instead of failing.
-    return callModel(model, apiKey, prompt, {});
+    return callModel(model, apiKey, prompt, false);
   }
   if (!res.ok) {
     const err = new Error(data.error?.message || `Gemini error ${res.status}`);
