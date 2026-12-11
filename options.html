@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HintLadder Settings</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; }
+    input { width: 100%; padding: 8px; margin: 8px 0; box-sizing: border-box; }
+    button { padding: 8px 16px; cursor: pointer; }
+    #status { margin-left: 8px; color: green; }
+  </style>
+</head>
+<body>
+  <h1>💡 HintLadder Settings</h1>
+  <label for="apiKey">Gemini API key</label>
+  <input id="apiKey" type="password" placeholder="Paste your key here" autocomplete="off">
+  <button id="save">Save</button><span id="status"></span>
+  <p><small>Get a free key at aistudio.google.com. The key is stored only in this browser.</small></p>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: |
+          node guard.test.js
+          node tracker.test.js
+      - name: Syntax check
+        run: for f in background.js content.js guard.js options.js popup.js tracker.js; do node --check "$f"; done
+      - name: Manifest is valid JSON with required keys
+        run: node -e "const m=require('./manifest.json'); if(m.manifest_version!==3||!m.name||!m.version) process.exit(1)"
+      - name: Build extension zip
+        run: zip -r hintladder.zip manifest.json *.js *.html icons -x "*.test.js"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hintladder-extension
+          path: hintladder.zip

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HintLadder</title>
+  <style>
+    body { font-family: system-ui, sans-serif; width: 300px; margin: 12px; }
+    h1 { font-size: 16px; margin: 0 0 4px; }
+    p { margin: 4px 0 10px; color: #555; font-size: 12px; }
+    .row { margin: 8px 0; font-size: 13px; }
+    .bar { height: 8px; background: #ffa116; border-radius: 4px; margin-top: 3px; }
+    button { margin-top: 8px; padding: 4px 10px; cursor: pointer; }
+    a { font-size: 12px; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <h1>💡 Your weak topics</h1>
+  <p>Topics where you needed the most hints. Revise these first.</p>
+  <div id="list"></div>
+  <button id="reset">Reset</button><a href="#" id="settings">Settings</a>
+  <script src="tracker.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
